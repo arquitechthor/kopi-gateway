@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: kopi-gateway
+
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+            maxAge: 3600
+
+      default-filters:
+        - name: RequestSize
+          args:
+            maxSize: 5MB
+
+      routes:
+        # Auth service routes
+        - id: kopi-auth
+          uri: ${AUTH_SERVICE_URL:http://kopi-auth:8081}
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/auth/(?<segment>.*), /api/auth/$\{segment}
+
+        # Links service routes
+        - id: kopi-links
+          uri: ${LINKS_SERVICE_URL:http://kopi-links:8082}
+          predicates:
+            - Path=/api/links/**
+          filters:
+            - RewritePath=/api/links/(?<segment>.*), /api/links/$\{segment}
+
+        # Tasks service routes
+        - id: kopi-tasks
+          uri: ${TASKS_SERVICE_URL:http://kopi-tasks:8083}
+          predicates:
+            - Path=/api/tasks/**
+          filters:
+            - RewritePath=/api/tasks/(?<segment>.*), /api/tasks/$\{segment}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.arquitechthor.kopi: INFO
